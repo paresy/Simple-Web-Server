@@ -318,6 +318,9 @@ namespace SimpleWeb {
       asio::ip::tcp::endpoint endpoint; // The endpoint must be stored so that it can be read reliably in all handlers, including on_error
 
       void close() noexcept {
+        // The socket is handed over to the WebSocket server on upgrade
+        if(!socket)
+          return;
         error_code ec;
         socket->lowest_layer().shutdown(asio::ip::tcp::socket::shutdown_both, ec);
         socket->lowest_layer().cancel(ec);
@@ -758,6 +761,8 @@ namespace SimpleWeb {
               connections->set.erase(it);
           }
 
+          // The timeout must not close the socket after it was handed over
+          session->connection->cancel_timeout();
           on_upgrade(session->connection->socket, session->request);
           return;
         }
